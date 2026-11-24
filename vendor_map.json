@@ -2113,7 +2113,7 @@
    "history_index": "King County Assessor parcel index",
    "records_at_qc_address": {
     "live": 0,
-    "index": 1
+    "index": 2
    },
    "routing_by_type": {
     "building": {

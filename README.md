@@ -127,7 +127,7 @@ Auto-generated from `routing_data.json` (`python3 scripts/gen_scorecard.py --wri
 
 **Legend** — ✅ live (status + history) · 🗂️ index (valuation-reported building history · the number after ✅/🗂️ in Building is the record count at the city's QC address (see `qc_addresses.json`) — how much is really behind the row from the King County Assessor's parcel index — no status, no sub-permits, dense since ~2023) · ➖ L&I electrical only (2020+) · ⚠️ gap (city self-runs electrical, not yet integrated)
 
-**Health** = last weekly live probe of the city's source (`scripts/source_health.py`, 2026-11-16): ✅ answered with records · ⚪ answered, zero rows for a known-good query · ⛔ blocked (403) · ❌ down · ❔ unchecked · — no live source
+**Health** = last weekly live probe of the city's source (`scripts/source_health.py`, 2026-11-24): ✅ answered with records · ⚪ answered, zero rows for a known-good query · ⛔ blocked (403) · ❌ down · ❔ unchecked · — no live source
 
 | City | Status | Source | Health | Building | Electrical | Mech/Plumb | Land Use |
 |---|---|---|---|---|---|---|---|
@@ -169,7 +169,7 @@ Auto-generated from `routing_data.json` (`python3 scripts/gen_scorecard.py --wri
 | Snoqualmie | 🟢 Live | MyBuildingPermit | ✅ | ✅ 58 | ➖ L&I | ✅ | ✅ |
 | Tukwila | 🟠 Indexed | KC Assessor index | ✅ | 🗂️ index 6 | ⚠️ gap | 🗂️ index | 🗂️ index |
 | Woodinville | 🟢 Live | Woodinville (Accela) | ✅ | ✅ 9 | ➖ L&I | ✅ | ✅ |
-| Yarrow Point | 🟠 Indexed | KC Assessor index | ✅ | 🗂️ index 1 | ➖ L&I | 🗂️ index | 🗂️ index |
+| Yarrow Point | 🟠 Indexed | KC Assessor index | ✅ | 🗂️ index 2 | ➖ L&I | 🗂️ index | 🗂️ index |
 | _King County (unincorp.)_ | 🟢 Live | MyBuildingPermit (King County) + KC Accela | ✅ | ✅ | ➖ L&I | ✅ | ✅ |
 
 **Coverage:** 20/39 live · 19/39 indexed (issued history via the Assessor; status needs the city portal). Plus **King County (unincorporated)** for county-level permits (septic, critical areas, grading).

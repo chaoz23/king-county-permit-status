@@ -76,6 +76,7 @@
   "Expired": {
    "is_open": false,
    "sources": [
+    "renton",
     "seattle",
     "bellevue",
     "redmond"
@@ -219,7 +220,7 @@
    ]
   }
  },
- "checked_at": "2026-11-16T23:19:05+00:00",
+ "checked_at": "2026-11-24T01:34:41+00:00",
  "summary": {
   "ok": 27
  },
@@ -229,22 +230,22 @@
    "outcome": "ok",
    "records": 24,
    "detail": "24 records",
-   "elapsed_ms": 1968,
+   "elapsed_ms": 2482,
    "statuses": {
     "Pass": {
-     "n": 10,
+     "n": 9,
      "is_open": true
     },
-    "Issued": {
-     "n": 3,
+    "Fail": {
+     "n": 4,
      "is_open": true
     },
     "Cancel - Reinspect": {
      "n": 3,
      "is_open": true
     },
-    "Fail": {
-     "n": 3,
+    "Issued": {
+     "n": 2,
      "is_open": true
     },
     "Complete": {
@@ -259,6 +260,10 @@
      "n": 1,
      "is_open": false
     },
+    "Expired": {
+     "n": 1,
+     "is_open": false
+    },
     "Skip - No Reinspect": {
      "n": 1,
      "is_open": true
@@ -270,7 +275,7 @@
    "outcome": "ok",
    "records": 131,
    "detail": "131 records",
-   "elapsed_ms": 3843,
+   "elapsed_ms": 8684,
    "statuses": {
     "Completed": {
      "n": 105,
@@ -305,16 +310,16 @@
   "bellevue": {
    "label": "Bellevue (Open Data)",
    "outcome": "ok",
-   "records": 363,
-   "detail": "363 records",
-   "elapsed_ms": 41,
+   "records": 364,
+   "detail": "364 records",
+   "elapsed_ms": 88,
    "statuses": {
     "Closed": {
      "n": 260,
      "is_open": false
     },
     "Issued": {
-     "n": 40,
+     "n": 41,
      "is_open": true
     },
     "Expired": {
@@ -352,14 +357,14 @@
    "outcome": "ok",
    "records": 53,
    "detail": "53 records",
-   "elapsed_ms": 2789,
+   "elapsed_ms": 3130,
    "statuses": {
     "ARCHIVED": {
      "n": 8,
      "is_open": false
     },
     "DESTROYED": {
-     "n": 4,
+     "n": 5,
      "is_open": false
     },
     "CLOSED": {
@@ -381,7 +386,7 @@
    "outcome": "ok",
    "records": 32,
    "detail": "32 records",
-   "elapsed_ms": 5151,
+   "elapsed_ms": 4794,
    "statuses": {
     "Finaled": {
      "n": 24,
@@ -406,7 +411,7 @@
    "outcome": "ok",
    "records": 9,
    "detail": "9 records",
-   "elapsed_ms": 676,
+   "elapsed_ms": 370,
    "statuses": {
     "Finaled": {
      "n": 4,
@@ -427,7 +432,7 @@
    "outcome": "ok",
    "records": 14,
    "detail": "14 records",
-   "elapsed_ms": 528,
+   "elapsed_ms": 426,
    "statuses": {
     "Closed": {
      "n": 6,
@@ -452,27 +457,27 @@
    "outcome": "ok",
    "records": 22,
    "detail": "22 records",
-   "elapsed_ms": 1430,
+   "elapsed_ms": 1384,
    "statuses": {
     "Closed": {
-     "n": 14,
+     "n": 15,
      "is_open": false
     },
-    "Issued": {
-     "n": 4,
-     "is_open": true
+    "Finaled": {
+     "n": 2,
+     "is_open": false
     },
     "Under Review": {
+     "n": 2,
+     "is_open": true
+    },
+    "Issued": {
      "n": 2,
      "is_open": true
     },
     "Decision Issued": {
      "n": 1,
      "is_open": true
-    },
-    "Finaled": {
-     "n": 1,
-     "is_open": false
     }
    }
   },
@@ -481,7 +486,7 @@
    "outcome": "ok",
    "records": 2,
    "detail": "2 records",
-   "elapsed_ms": 792,
+   "elapsed_ms": 824,
    "statuses": {
     "Closed": {
      "n": 1,
@@ -498,7 +503,7 @@
    "outcome": "ok",
    "records": 178,
    "detail": "178 records; non-fatal: showing first 200 of 343 matches — narrow the search",
-   "elapsed_ms": 5133,
+   "elapsed_ms": 5406,
    "statuses": {
     "Permit Finalized": {
      "n": 138,
@@ -527,7 +532,7 @@
    "outcome": "ok",
    "records": 7,
    "detail": "7 records",
-   "elapsed_ms": 1203,
+   "elapsed_ms": 1081,
    "statuses": {}
   },
   "lni": {
@@ -535,7 +540,7 @@
    "outcome": "ok",
    "records": 12,
    "detail": "12 records",
-   "elapsed_ms": 5797,
+   "elapsed_ms": 5152,
    "statuses": {
     "Inactive": {
      "n": 12,
@@ -548,7 +553,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 624,
+   "elapsed_ms": 640,
    "statuses": {}
   },
   "mbp:bellevue": {
@@ -556,7 +561,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 995,
+   "elapsed_ms": 3029,
    "statuses": {}
   },
   "mbp:bothell": {
@@ -564,7 +569,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 505,
+   "elapsed_ms": 542,
    "statuses": {}
   },
   "mbp:burien": {
@@ -572,7 +577,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 1361,
+   "elapsed_ms": 910,
    "statuses": {}
   },
   "mbp:edmonds": {
@@ -580,7 +585,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 566,
+   "elapsed_ms": 971,
    "statuses": {}
   },
   "mbp:federal way": {
@@ -588,7 +593,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 1225,
+   "elapsed_ms": 1126,
    "statuses": {}
   },
   "mbp:issaquah": {
@@ -596,7 +601,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 790,
+   "elapsed_ms": 683,
    "statuses": {}
   },
   "mbp:kenmore": {
@@ -604,7 +609,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 534,
+   "elapsed_ms": 533,
    "statuses": {}
   },
   "mbp:king county": {
@@ -612,7 +617,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 535,
+   "elapsed_ms": 524,
    "statuses": {}
   },
   "mbp:kirkland": {
@@ -620,7 +625,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 696,
+   "elapsed_ms": 751,
    "statuses": {}
   },
   "mbp:mercer island": {
@@ -628,7 +633,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 562,
+   "elapsed_ms": 683,
    "statuses": {}
   },
   "mbp:mill creek": {
@@ -636,7 +641,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 706,
+   "elapsed_ms": 712,
    "statuses": {}
   },
   "mbp:newcastle": {
@@ -644,7 +649,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 647,
+   "elapsed_ms": 711,
    "statuses": {}
   },
   "mbp:sammamish": {
@@ -652,7 +657,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 851,
+   "elapsed_ms": 595,
    "statuses": {}
   },
   "mbp:snoqualmie": {
@@ -660,7 +665,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 932,
+   "elapsed_ms": 1036,
    "statuses": {}
   }
  },
@@ -671,47 +676,43 @@
   "slow": [
    [
     "real/Seattle",
-    8.5
+    20.7
+   ],
+   [
+    "real/Bellevue",
+    13.4
    ],
    [
     "real/Shoreline",
-    15.3
+    11.5
    ],
    [
     "real/Vashon(unincorp)",
-    11.3
+    9.2
    ],
    [
-    "real/Auburn(MBP)",
-    8.1
-   ],
-   [
-    "real/parcel-Renton",
-    8.3
+    "fallback/BlackDiamond",
+    8.4
    ],
    [
     "real/parcel-Redmond",
-    8.2
+    8.3
+   ],
+   [
+    "real/parcel-Seattle",
+    16.5
+   ],
+   [
+    "real/permit-Renton",
+    9.6
    ],
    [
     "real/permit-Woodv",
-    13.9
-   ],
-   [
-    "fake/Seattle",
-    17.3
-   ],
-   [
-    "fake/permit",
-    8.2
-   ],
-   [
-    "fallback/Kent",
-    10.5
+    11.4
    ],
    [
     "index/Covington",
-    8.7
+    10.3
    ]
   ],
   "failing": []
@@ -881,7 +882,7 @@
    },
    "yarrow point": {
     "own": 0,
-    "index": 1
+    "index": 2
    },
    "king county": {
     "own": 26,

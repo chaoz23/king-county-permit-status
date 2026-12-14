@@ -1942,6 +1942,16 @@ class StatusVocabularyTests(unittest.TestCase):
         "Awaiting Completeness Review": True, "Completeness Check": True,
         "Application Incomplete": True, "Expiration Notice": True,
         "Cancel - Reinspect": True,
+        # Renton inspection outcome (like Pass / Fail / Cancel - Reinspect):
+        # says nothing about the permit itself being closed.
+        "Skip - No Reinspect": True,
+        # Bellevue intake: the application failed screening and went back to
+        # the applicant to edit and resubmit — waiting on them, not terminal
+        # (same bucket as "Application Incomplete").
+        "Screened Out": True,
+        # Carnation (SmartGov): fees are owed before the permit moves on —
+        # in progress, like "Payment Pending".
+        "Payment due now": True,
     }
 
     def test_every_census_status_classifies_as_intended(self):

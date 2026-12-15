@@ -1901,7 +1901,7 @@
    "history_index": "King County Assessor parcel index",
    "records_at_qc_address": {
     "live": 0,
-    "index": 3
+    "index": 4
    },
    "routing_by_type": {
     "building": {
@@ -2113,7 +2113,7 @@
    "history_index": "King County Assessor parcel index",
    "records_at_qc_address": {
     "live": 0,
-    "index": 2
+    "index": 0
    },
    "routing_by_type": {
     "building": {

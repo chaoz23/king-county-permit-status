@@ -220,7 +220,7 @@
    ]
   }
  },
- "checked_at": "2026-12-08T03:26:36+00:00",
+ "checked_at": "2026-12-15T11:11:38+00:00",
  "summary": {
   "ok": 27
  },
@@ -230,7 +230,7 @@
    "outcome": "ok",
    "records": 24,
    "detail": "24 records",
-   "elapsed_ms": 2393,
+   "elapsed_ms": 2118,
    "statuses": {
     "Pass": {
      "n": 9,
@@ -267,7 +267,7 @@
    "outcome": "ok",
    "records": 131,
    "detail": "131 records",
-   "elapsed_ms": 3565,
+   "elapsed_ms": 1704,
    "statuses": {
     "Completed": {
      "n": 105,
@@ -304,7 +304,7 @@
    "outcome": "ok",
    "records": 365,
    "detail": "365 records",
-   "elapsed_ms": 33,
+   "elapsed_ms": 65,
    "statuses": {
     "Closed": {
      "n": 260,
@@ -349,10 +349,10 @@
    "outcome": "ok",
    "records": 53,
    "detail": "53 records",
-   "elapsed_ms": 6566,
+   "elapsed_ms": 2166,
    "statuses": {
     "ARCHIVED": {
-     "n": 7,
+     "n": 8,
      "is_open": false
     },
     "DESTROYED": {
@@ -378,7 +378,7 @@
    "outcome": "ok",
    "records": 32,
    "detail": "32 records",
-   "elapsed_ms": 5247,
+   "elapsed_ms": 5031,
    "statuses": {
     "Finaled": {
      "n": 24,
@@ -403,7 +403,7 @@
    "outcome": "ok",
    "records": 9,
    "detail": "9 records",
-   "elapsed_ms": 468,
+   "elapsed_ms": 2019,
    "statuses": {
     "Finaled": {
      "n": 4,
@@ -424,7 +424,7 @@
    "outcome": "ok",
    "records": 14,
    "detail": "14 records",
-   "elapsed_ms": 532,
+   "elapsed_ms": 563,
    "statuses": {
     "Closed": {
      "n": 6,
@@ -449,7 +449,7 @@
    "outcome": "ok",
    "records": 22,
    "detail": "22 records",
-   "elapsed_ms": 732,
+   "elapsed_ms": 664,
    "statuses": {
     "Closed": {
      "n": 17,
@@ -482,7 +482,7 @@
    "outcome": "ok",
    "records": 3,
    "detail": "3 records",
-   "elapsed_ms": 354,
+   "elapsed_ms": 361,
    "statuses": {
     "Payment due now": {
      "n": 1,
@@ -503,7 +503,7 @@
    "outcome": "ok",
    "records": 178,
    "detail": "178 records; non-fatal: showing first 200 of 343 matches — narrow the search",
-   "elapsed_ms": 5096,
+   "elapsed_ms": 5089,
    "statuses": {
     "Permit Finalized": {
      "n": 138,
@@ -532,7 +532,7 @@
    "outcome": "ok",
    "records": 7,
    "detail": "7 records",
-   "elapsed_ms": 992,
+   "elapsed_ms": 914,
    "statuses": {}
   },
   "lni": {
@@ -540,7 +540,7 @@
    "outcome": "ok",
    "records": 12,
    "detail": "12 records",
-   "elapsed_ms": 2610,
+   "elapsed_ms": 3476,
    "statuses": {
     "Inactive": {
      "n": 12,
@@ -553,7 +553,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 504,
+   "elapsed_ms": 280,
    "statuses": {}
   },
   "mbp:bellevue": {
@@ -561,7 +561,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 47116,
+   "elapsed_ms": 667,
    "statuses": {}
   },
   "mbp:bothell": {
@@ -569,7 +569,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 2880,
+   "elapsed_ms": 184,
    "statuses": {}
   },
   "mbp:burien": {
@@ -577,7 +577,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 14966,
+   "elapsed_ms": 474,
    "statuses": {}
   },
   "mbp:edmonds": {
@@ -585,7 +585,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 6955,
+   "elapsed_ms": 708,
    "statuses": {}
   },
   "mbp:federal way": {
@@ -593,7 +593,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 1313,
+   "elapsed_ms": 238,
    "statuses": {}
   },
   "mbp:issaquah": {
@@ -601,7 +601,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 5288,
+   "elapsed_ms": 219,
    "statuses": {}
   },
   "mbp:kenmore": {
@@ -609,7 +609,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 1991,
+   "elapsed_ms": 162,
    "statuses": {}
   },
   "mbp:king county": {
@@ -617,7 +617,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 2070,
+   "elapsed_ms": 168,
    "statuses": {}
   },
   "mbp:kirkland": {
@@ -625,7 +625,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 5736,
+   "elapsed_ms": 350,
    "statuses": {}
   },
   "mbp:mercer island": {
@@ -633,7 +633,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 3103,
+   "elapsed_ms": 213,
    "statuses": {}
   },
   "mbp:mill creek": {
@@ -641,7 +641,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 888,
+   "elapsed_ms": 274,
    "statuses": {}
   },
   "mbp:newcastle": {
@@ -649,7 +649,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 772,
+   "elapsed_ms": 240,
    "statuses": {}
   },
   "mbp:sammamish": {
@@ -657,7 +657,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 1330,
+   "elapsed_ms": 247,
    "statuses": {}
   },
   "mbp:snoqualmie": {
@@ -665,7 +665,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 594,
+   "elapsed_ms": 542,
    "statuses": {}
   }
  },
@@ -673,33 +673,21 @@
   "passed": 27,
   "failed": 1,
   "errored": 0,
-  "slow": [
-   [
-    "real/Bellevue",
-    18.8
-   ],
-   [
-    "real/Vashon(unincorp)",
-    9.7
-   ],
-   [
-    "real/parcel-Redmond",
-    8.7
-   ]
-  ],
+  "slow": [],
   "failing": [
    "real/permit-Woodv"
   ]
  },
  "scorecard_qc": {
   "tally": {
-   "PASS": 39,
-   "WARN": 1,
+   "PASS": 38,
+   "WARN": 2,
    "FAIL": 0
   },
   "failing": [],
   "warning": [
-   "Milton"
+   "Milton",
+   "Yarrow Point"
   ],
   "counts": {
    "algona": {
@@ -840,7 +828,7 @@
    },
    "skykomish": {
     "own": 0,
-    "index": 3
+    "index": 4
    },
    "snoqualmie": {
     "own": 58,
@@ -856,7 +844,7 @@
    },
    "yarrow point": {
     "own": 0,
-    "index": 2
+    "index": 0
    },
    "king county": {
     "own": 26,

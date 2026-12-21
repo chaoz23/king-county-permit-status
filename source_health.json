@@ -220,7 +220,7 @@
    ]
   }
  },
- "checked_at": "2026-12-15T11:11:38+00:00",
+ "checked_at": "2026-12-21T22:02:34+00:00",
  "summary": {
   "ok": 27
  },
@@ -230,22 +230,22 @@
    "outcome": "ok",
    "records": 24,
    "detail": "24 records",
-   "elapsed_ms": 2118,
+   "elapsed_ms": 3240,
    "statuses": {
     "Pass": {
-     "n": 9,
+     "n": 7,
      "is_open": true
     },
     "Fail": {
+     "n": 5,
+     "is_open": true
+    },
+    "Issued": {
      "n": 4,
      "is_open": true
     },
     "Cancel - Reinspect": {
      "n": 4,
-     "is_open": true
-    },
-    "Issued": {
-     "n": 3,
      "is_open": true
     },
     "Complete": {
@@ -267,7 +267,7 @@
    "outcome": "ok",
    "records": 131,
    "detail": "131 records",
-   "elapsed_ms": 1704,
+   "elapsed_ms": 1723,
    "statuses": {
     "Completed": {
      "n": 105,
@@ -302,9 +302,9 @@
   "bellevue": {
    "label": "Bellevue (Open Data)",
    "outcome": "ok",
-   "records": 365,
-   "detail": "365 records",
-   "elapsed_ms": 65,
+   "records": 363,
+   "detail": "363 records",
+   "elapsed_ms": 53,
    "statuses": {
     "Closed": {
      "n": 260,
@@ -319,11 +319,11 @@
      "is_open": false
     },
     "Canceled": {
-     "n": 14,
+     "n": 13,
      "is_open": false
     },
     "Violations": {
-     "n": 14,
+     "n": 13,
      "is_open": true
     },
     "Pending": {
@@ -349,7 +349,7 @@
    "outcome": "ok",
    "records": 53,
    "detail": "53 records",
-   "elapsed_ms": 2166,
+   "elapsed_ms": 3472,
    "statuses": {
     "ARCHIVED": {
      "n": 8,
@@ -378,7 +378,7 @@
    "outcome": "ok",
    "records": 32,
    "detail": "32 records",
-   "elapsed_ms": 5031,
+   "elapsed_ms": 4952,
    "statuses": {
     "Finaled": {
      "n": 24,
@@ -403,7 +403,7 @@
    "outcome": "ok",
    "records": 9,
    "detail": "9 records",
-   "elapsed_ms": 2019,
+   "elapsed_ms": 747,
    "statuses": {
     "Finaled": {
      "n": 4,
@@ -424,7 +424,7 @@
    "outcome": "ok",
    "records": 14,
    "detail": "14 records",
-   "elapsed_ms": 563,
+   "elapsed_ms": 616,
    "statuses": {
     "Closed": {
      "n": 6,
@@ -449,7 +449,7 @@
    "outcome": "ok",
    "records": 22,
    "detail": "22 records",
-   "elapsed_ms": 664,
+   "elapsed_ms": 2387,
    "statuses": {
     "Closed": {
      "n": 17,
@@ -482,7 +482,7 @@
    "outcome": "ok",
    "records": 3,
    "detail": "3 records",
-   "elapsed_ms": 361,
+   "elapsed_ms": 1102,
    "statuses": {
     "Payment due now": {
      "n": 1,
@@ -503,7 +503,7 @@
    "outcome": "ok",
    "records": 178,
    "detail": "178 records; non-fatal: showing first 200 of 343 matches — narrow the search",
-   "elapsed_ms": 5089,
+   "elapsed_ms": 5698,
    "statuses": {
     "Permit Finalized": {
      "n": 138,
@@ -532,7 +532,7 @@
    "outcome": "ok",
    "records": 7,
    "detail": "7 records",
-   "elapsed_ms": 914,
+   "elapsed_ms": 1322,
    "statuses": {}
   },
   "lni": {
@@ -540,7 +540,7 @@
    "outcome": "ok",
    "records": 12,
    "detail": "12 records",
-   "elapsed_ms": 3476,
+   "elapsed_ms": 5582,
    "statuses": {
     "Inactive": {
      "n": 12,
@@ -553,7 +553,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 280,
+   "elapsed_ms": 354,
    "statuses": {}
   },
   "mbp:bellevue": {
@@ -561,7 +561,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 667,
+   "elapsed_ms": 775,
    "statuses": {}
   },
   "mbp:bothell": {
@@ -569,7 +569,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 184,
+   "elapsed_ms": 356,
    "statuses": {}
   },
   "mbp:burien": {
@@ -577,7 +577,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 474,
+   "elapsed_ms": 568,
    "statuses": {}
   },
   "mbp:edmonds": {
@@ -585,7 +585,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 708,
+   "elapsed_ms": 316,
    "statuses": {}
   },
   "mbp:federal way": {
@@ -593,7 +593,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 238,
+   "elapsed_ms": 325,
    "statuses": {}
   },
   "mbp:issaquah": {
@@ -601,7 +601,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 219,
+   "elapsed_ms": 322,
    "statuses": {}
   },
   "mbp:kenmore": {
@@ -609,7 +609,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 162,
+   "elapsed_ms": 267,
    "statuses": {}
   },
   "mbp:king county": {
@@ -617,7 +617,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 168,
+   "elapsed_ms": 287,
    "statuses": {}
   },
   "mbp:kirkland": {
@@ -625,7 +625,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 350,
+   "elapsed_ms": 577,
    "statuses": {}
   },
   "mbp:mercer island": {
@@ -633,7 +633,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 213,
+   "elapsed_ms": 351,
    "statuses": {}
   },
   "mbp:mill creek": {
@@ -641,7 +641,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 274,
+   "elapsed_ms": 379,
    "statuses": {}
   },
   "mbp:newcastle": {
@@ -649,7 +649,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 240,
+   "elapsed_ms": 261,
    "statuses": {}
   },
   "mbp:sammamish": {
@@ -657,7 +657,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 247,
+   "elapsed_ms": 332,
    "statuses": {}
   },
   "mbp:snoqualmie": {
@@ -665,7 +665,7 @@
    "outcome": "ok",
    "records": 1,
    "detail": "1 records",
-   "elapsed_ms": 542,
+   "elapsed_ms": 549,
    "statuses": {}
   }
  },
@@ -673,7 +673,36 @@
   "passed": 27,
   "failed": 1,
   "errored": 0,
-  "slow": [],
+  "slow": [
+   [
+    "real/Shoreline",
+    11.9
+   ],
+   [
+    "real/Vashon(unincorp)",
+    8.8
+   ],
+   [
+    "fallback/BlackDiamond",
+    8.2
+   ],
+   [
+    "real/parcel-Redmond",
+    8.6
+   ],
+   [
+    "fallback/Kent",
+    11.4
+   ],
+   [
+    "index/Kent",
+    8.4
+   ],
+   [
+    "index/Covington",
+    9.1
+   ]
+  ],
   "failing": [
    "real/permit-Woodv"
   ]

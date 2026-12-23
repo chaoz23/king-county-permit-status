@@ -25,6 +25,7 @@ for p in (ROOT, os.path.join(ROOT, "scripts")):
         sys.path.insert(0, p)
 import lookup           # noqa: E402
 import gen_scorecard    # noqa: E402
+import coverage_anchor as ca  # noqa: E402  — thresholds documented below come from the test itself
 
 JSON_PATH = os.path.join(ROOT, "vendor_map.json")
 MD_PATH = os.path.join(ROOT, "docs", "vendor-map.md")
@@ -136,6 +137,35 @@ def render_md(m: dict) -> str:
         cities = [r["city"] for r in m["rows"] if r["system"] == label]
         out.append(f"- **{label}** (blocked): {why}. Cities: {', '.join(cities) or '—'}. Tracking: {issue}")
     out += ["", f"Per-vendor request recipes and recon notes: {m['recipes']}. Tool: {m['tool']}.", ""]
+    # EPIC-3 A2: the coverage test, documented where the map lives, so a
+    # tier is earned rather than declared. Generated (not hand-written) to
+    # keep it from drifting from scripts/coverage_anchor.py.
+    out += ["", "## How a coverage tier is earned", "",
+            "A tier here is **measured**, not asserted. `scripts/coverage_anchor.py` "
+            "derives each city's tier from the trailing source-health history "
+            "(`source_health_history.jsonl`, one sweep per week) and the scorecard "
+            "demotes any city declaring more than that history supports.", "",
+            "**The test.** A city holds its declared `live` tier only if, across the "
+            f"trailing {ca.WINDOW} sweeps, its backing probe(s) returned `ok` at least "
+            f"{ca.MIN_OK} times, **and** neither of these regressed:", "",
+            f"- **record count** — current below {int(ca.TRUNCATION_FLOOR * 100)}% of the window median "
+            "(the source still answers, but rows are vanishing)",
+            "- **newest record date** — the newest date at the fixed probe address moving "
+            "backwards (history being truncated)", "",
+            f"**Fail-safe.** With fewer than {ca.MIN_SWEEPS} sweeps of history the verdict is "
+            "`INSUFFICIENT_HISTORY` and nothing is demoted. Thin data never demotes a city.", "",
+            "**What this test does _not_ measure.** It cannot tell a frozen feed from a "
+            "healthy one. Every probe queries a *fixed* known-good address, so the newest "
+            "record date is a static historical fact about that address — identical whether "
+            "or not the city is still issuing permits. The MyBuildingPermit probes return only "
+            "a liveness bit, with no rows at all. Detecting arrivals needs a per-vendor "
+            "\"recent permits for this city\" probe, which most of these portals do not expose "
+            "by address search; that is tracked as follow-on work and is deliberately not "
+            "claimed here.", "",
+            "It also does not use the King County Assessor index as a per-city denominator: "
+            "that index is per-parcel only, so a per-city count would mean iterating every "
+            "parcel in the city.", ""]
+
     return "\n".join(out)
 
 

@@ -129,6 +129,8 @@ Auto-generated from `routing_data.json` (`python3 scripts/gen_scorecard.py --wri
 
 **Health** = last weekly live probe of the city's source (`scripts/source_health.py`, 2026-12-21): ✅ answered with records · ⚪ answered, zero rows for a known-good query · ⛔ blocked (403) · ❌ down · ❔ unchecked · — no live source
 
+**Status** — 🟢 live · 🟠 indexed · 🔴 **demoted**: the city declares a live tier its trailing probe history does not support (see [how a coverage tier is earned](docs/vendor-map.md#how-a-coverage-tier-is-earned)). A tier is earned, not asserted.
+
 | City | Status | Source | Health | Building | Electrical | Mech/Plumb | Land Use |
 |---|---|---|---|---|---|---|---|
 | Algona | 🟠 Indexed | KC Assessor index | ✅ | 🗂️ index 2 | ➖ L&I | 🗂️ index | 🗂️ index |

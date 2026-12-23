@@ -1,6 +1,6 @@
 # Epic: Agent-legible epistemics — make what we know about our data queryable
 
-**Status:** planned / not started
+**Status:** workstream A complete; B/C pending, D blocked on telemetry
 **Size target:** 8–14 PRs
 **Origin:** [shovels-comparison.md](shovels-comparison.md) lessons 1, 2, 3, 5.
 Lesson 4 (`permit_timeline_stats`) is deliberately **not** in this epic — it is
@@ -83,17 +83,28 @@ completeness ratio, since BPS counts new construction and we return all types.
   the QA decision-readiness gate. `source_health.py` now captures
   `newest_record_date` and appends each sweep to `source_health_history.jsonl`.
   Note the sweep is **weekly**, so the gate cannot judge for ~4 weeks.
-- **A2** — Define and document the coverage test (thresholds + rationale) in
-  `docs/vendor-map.md`. A tier is **earned**, not declared.
-- **A3** — Re-derive the README scorecard from the measured test; any city
-  failing it loses its tier badge automatically.
-- **A4** — CI gate: fail the build when a city's declared tier exceeds its
-  measured tier. This is `extraction-completeness-oracle` applied to ourselves.
-- **A5** — Wire the existing `source-health` cron to the same test so a dead
-  feed surfaces as a tier demotion, not just a probe failure.
+- **A2** ✅ — The test, its thresholds and its *limits* are emitted into
+  `docs/vendor-map.md` by `gen_vendor_map.py` (§ "How a coverage tier is
+  earned"). Generated, not hand-written, and the numbers are read from
+  `coverage_anchor` itself so the doc cannot drift from the test.
+- **A3** ✅ — `gen_scorecard.py` consults the measured tier and renders
+  **🔴 Demoted** for any city declaring `live` that history does not support,
+  with a legend entry pointing at the test. Fail-safe: `INSUFFICIENT_HISTORY`
+  and `NO_PROBE` leave the badge untouched, and a broken anchor cannot
+  silently rewrite coverage claims. Verified byte-identical today apart from
+  the new legend line.
+- **A4** ✅ — `coverage_anchor.py --check` runs in the weekly source-health
+  workflow; `--strict` now also fails on a demotion. This is
+  `extraction-completeness-oracle` applied to ourselves.
+- **A5** ✅ — The sweep carries its own verdict: `source_health.py` adds a
+  `coverage` block to `source_health.json` and prints
+  `⚠️ TIER DEMOTION …` when a declared tier is no longer supported, so the
+  demotion is in the committed artifact rather than left for a reader to
+  infer from a red probe.
 
-**Exit:** the badge is a measurement with a published method, and no city can
-hold a tier it does not earn.
+**Exit:** ✅ reached — the badge is a measurement with a published method, and
+no city can hold a tier it does not earn. Caveat carried forward: the arrival
+(frozen-feed) test remains unimplemented and is not claimed.
 
 ## Workstream B — Coverage as MCP tools (lesson 2) · **cheapest real win**
 

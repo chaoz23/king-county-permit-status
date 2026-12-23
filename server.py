@@ -23,6 +23,8 @@ Env:  KCPS_PORT, KCPS_HOST, KCPS_CACHE_TTL, KCPS_RATE_PER_MIN,
 from __future__ import annotations
 
 import collections
+import hashlib
+import hmac
 import json
 import os
 import sys
@@ -46,6 +48,10 @@ CACHE_TTL = int(os.environ.get("KCPS_CACHE_TTL", "900"))
 RATE_PER_MIN = int(os.environ.get("KCPS_RATE_PER_MIN", "30"))
 GLOBAL_RATE_PER_MIN = int(os.environ.get("KCPS_GLOBAL_RATE_PER_MIN", "300"))
 TRUST_PROXY = os.environ.get("KCPS_TRUST_PROXY", "") == "1"
+# Caller telemetry (demand instrument). Enabled when KCPS_USAGE_DIR is set.
+# Aggregates only -- see UsageRecorder for the privacy contract.
+USAGE_DIR = os.environ.get("KCPS_USAGE_DIR", "")
+OWNER_TOKEN = os.environ.get("KCPS_OWNER_TOKEN", "")
 
 # The function the server calls; tests patch this. It must be the UNSHAPED
 # lookup: the cache holds the full set and shaping happens per request.
@@ -94,8 +100,124 @@ class RateLimiter:
             return True
 
 
+class UsageRecorder:
+    """Daily UTC aggregate counters, so we can answer: is anyone calling this?
+
+    Privacy contract (matches the hosted-checker posture elsewhere in the
+    portfolio): we never persist IP addresses, user agents, request IDs, query
+    strings, or any per-request record. Distinct-caller counts come from a
+    salted hash truncated to 12 hex chars; the salt lives in the usage dir at
+    0600 and is operator-controlled, so stored values are opaque and are not
+    addresses. Only `path` (no query) and coarse outcome counts are kept.
+
+    Writes are atomic (tmp + replace) so a crash cannot leave a torn file.
+    """
+
+    def __init__(self, directory: str):
+        self.dir = directory
+        self._lock = threading.Lock()
+        self._day = None
+        self._data = {}
+        self._seen = set()          # salted hashes for today, in memory
+        # Never let telemetry stop the service from booting: the container is
+        # read_only, so a missing/unwritable volume must degrade to a no-op
+        # rather than raise out of module import.
+        try:
+            os.makedirs(self.dir, exist_ok=True)
+            self._salt = self._load_salt()
+            self.enabled = True
+        except OSError:
+            self._salt, self.enabled = b"", False
+
+    def _load_salt(self) -> bytes:
+        path = os.path.join(self.dir, ".caller-salt")
+        try:
+            with open(path, "rb") as fh:
+                existing = fh.read().strip()
+            if existing:
+                return existing
+        except OSError:
+            pass
+        salt = os.urandom(32).hex().encode()
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(salt)
+        return salt
+
+    def _path_for(self, day: str) -> str:
+        return os.path.join(self.dir, f"usage-{day}.json")
+
+    def _roll(self, day: str) -> None:
+        """Load (or start) the counters for `day`. Caller holds the lock."""
+        if self._day == day:
+            return
+        self._day, self._seen = day, set()
+        try:
+            with open(self._path_for(day), "r") as fh:
+                self._data = json.load(fh)
+            self._seen = set(self._data.get("_callers", []))
+        except (OSError, ValueError):
+            self._data = {"date": day, "requests": 0, "owner_requests": 0,
+                          "external_requests": 0, "rate_limited": 0,
+                          "by_path": {}, "by_action": {}, "_callers": []}
+
+    def record(self, *, path: str, caller: str, owner: bool,
+               action: str | None = None, rate_limited: bool = False) -> None:
+        if not self.enabled:
+            return
+        day = time.strftime("%Y-%m-%d", time.gmtime())
+        digest = hashlib.sha256(self._salt + caller.encode()).hexdigest()[:12]
+        with self._lock:
+            self._roll(day)
+            d = self._data
+            d["requests"] += 1
+            d["owner_requests" if owner else "external_requests"] += 1
+            if rate_limited:
+                d["rate_limited"] += 1
+            d["by_path"][path] = d["by_path"].get(path, 0) + 1
+            if action:
+                d["by_action"][action] = d["by_action"].get(action, 0) + 1
+            if not owner and digest not in self._seen:
+                self._seen.add(digest)
+                d["_callers"] = sorted(self._seen)
+            d["distinct_external_callers"] = len(self._seen)
+            d["last_seen"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            d.setdefault("first_seen", d["last_seen"])
+            try:
+                tmp = self._path_for(day) + ".tmp"
+                with open(tmp, "w") as fh:
+                    json.dump(d, fh)
+                os.replace(tmp, self._path_for(day))
+            except OSError:
+                pass        # telemetry must never break a request
+
+    def report(self, days: int = 90) -> dict:
+        """Aggregate the last `days` files. Opaque caller hashes are stripped."""
+        out, total, ext, distinct = [], 0, 0, set()
+        try:
+            names = sorted(n for n in os.listdir(self.dir)
+                           if n.startswith("usage-") and n.endswith(".json"))
+        except OSError:
+            names = []
+        for n in names[-days:]:
+            try:
+                with open(os.path.join(self.dir, n)) as fh:
+                    d = json.load(fh)
+            except (OSError, ValueError):
+                continue
+            distinct |= set(d.pop("_callers", []))
+            total += d.get("requests", 0)
+            ext += d.get("external_requests", 0)
+            out.append(d)
+        return {"days": out, "totals": {
+            "requests": total, "external_requests": ext,
+            "distinct_external_callers_all_time": len(distinct),
+            "days_with_data": len(out)}}
+
+
 CACHE = TTLCache(CACHE_TTL)
 LIMITER = RateLimiter(RATE_PER_MIN, GLOBAL_RATE_PER_MIN)
+USAGE = UsageRecorder(USAGE_DIR) if USAGE_DIR else None
 
 
 def cached_lookup(query: str, limit=lookup.DEFAULT_LIMIT, since=None, types=None) -> dict:
@@ -379,6 +501,29 @@ class Handler(BaseHTTPRequestHandler):
                 return fwd.split(",")[0].strip()
         return self.client_address[0]
 
+    def _is_owner(self) -> bool:
+        """Owner/monitoring traffic, excluded from the external-caller count.
+
+        Either the owner token, or our own uptime + source-health probes which
+        hit the health endpoints every few minutes and would otherwise swamp
+        the very signal this telemetry exists to measure.
+        """
+        tok = self.headers.get("X-KCPS-Owner", "")
+        if OWNER_TOKEN and tok and hmac.compare_digest(tok, OWNER_TOKEN):
+            return True
+        return (urllib.parse.urlsplit(self.path).path.rstrip("/") or "/") in ("/", "/healthz")
+
+    def _record(self, status: int) -> None:
+        if USAGE is None:
+            return
+        try:
+            USAGE.record(path=urllib.parse.urlsplit(self.path).path.rstrip("/") or "/",
+                         caller=self._client(), owner=self._is_owner(),
+                         action=getattr(self, "_usage_action", None),
+                         rate_limited=(status == 429))
+        except Exception:
+            pass          # a demand instrument must never break the service
+
     def _send(self, status: int, body, ctype="application/json; charset=utf-8", extra=None):
         data = body if isinstance(body, bytes) else (
             body.encode() if isinstance(body, str) else json.dumps(body, ensure_ascii=False).encode())
@@ -392,6 +537,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         if self.command != "HEAD":
             self.wfile.write(data)
+        self._record(status)
 
     def _base(self) -> str:
         proto = self.headers.get("X-Forwarded-Proto", "http") if TRUST_PROXY else "http"
@@ -412,6 +558,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, health())
         if path == "/openapi.json":
             return self._send(200, openapi())
+        if path == "/usage":
+            if USAGE is None:
+                return self._send(404, {"error": "telemetry not enabled"})
+            if OWNER_TOKEN:
+                tok = self.headers.get("X-KCPS-Owner", "")
+                if not tok or not hmac.compare_digest(tok, OWNER_TOKEN):
+                    return self._send(403, {"error": "owner token required"})
+            return self._send(200, USAGE.report())
         if path == "/tool.json":
             return self._send(200, lookup.TOOL_SCHEMA)
         if path == "/llms.txt":

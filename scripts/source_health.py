@@ -42,6 +42,8 @@ import lookup   # noqa: E402
 import refresh  # noqa: E402
 
 HEALTH_PATH = os.path.join(ROOT, "source_health.json")
+HISTORY_PATH = os.path.join(ROOT, "source_health_history.jsonl")
+HISTORY_KEEP = 180        # trailing sweeps retained; the tier test reads this
 
 OUTCOMES = ("ok", "empty", "blocked", "missing", "server_error",
             "unreachable", "domain_dead", "error", "unknown")
@@ -146,8 +148,18 @@ def run_probe(key: str) -> tuple[str, dict]:
         st = (r.get("status") or "").strip()
         if st:
             statuses.setdefault(st, {"n": 0, "is_open": lookup.is_open_status(st)})["n"] += 1
+    # Freshness (EPIC-3 A1): the newest date any returned record carries. A
+    # source can answer "ok" forever while serving frozen data -- `records > 0`
+    # cannot see that, only a date can. This is the silent-death mode.
+    newest = None
+    for r in rows:
+        for field in ("issued_date", "applied_date", "finaled_date"):
+            v = (r.get(field) or "")[:10]
+            if len(v) == 10 and v[:4].isdigit() and v > (newest or ""):
+                newest = v
     return key, {"label": label, "outcome": outcome, "records": records,
                  "detail": detail, "elapsed_ms": int((time.time() - t0) * 1000),
+                 "newest_record_date": newest,
                  "statuses": dict(sorted(statuses.items(), key=lambda kv: -kv[1]["n"]))}
 
 
@@ -187,6 +199,33 @@ def sweep() -> dict:
         "summary": {k: v for k, v in summary.items() if v},
         "sources": {k: results[k] for k in keys},
     }
+
+
+def append_history(report: dict) -> None:
+    """Append one compact line per sweep: enough to compute a trailing tier.
+
+    A single point-in-time snapshot cannot distinguish a blip from a dead feed,
+    which is why a declared tier could previously stand forever on one good
+    probe. Only outcome + record count + newest record date are kept -- this is
+    an operational log, not a second copy of the permit data.
+    """
+    line = {"checked_at": report.get("checked_at"),
+            "sources": {k: {"outcome": v.get("outcome"),
+                            "records": v.get("records"),
+                            "newest_record_date": v.get("newest_record_date")}
+                        for k, v in (report.get("sources") or {}).items()}}
+    try:
+        rows = []
+        if os.path.exists(HISTORY_PATH):
+            with open(HISTORY_PATH) as f:
+                rows = [l for l in f.read().splitlines() if l.strip()]
+        rows.append(json.dumps(line, ensure_ascii=False))
+        with open(HISTORY_PATH + ".tmp", "w") as f:
+            f.write("\n".join(rows[-HISTORY_KEEP:]) + "\n")
+        os.replace(HISTORY_PATH + ".tmp", HISTORY_PATH)
+        print(f"appended {HISTORY_PATH} ({len(rows[-HISTORY_KEEP:])} sweeps retained)")
+    except OSError as exc:
+        print(f"history append failed (non-fatal): {exc}", file=sys.stderr)
 
 
 def load_previous() -> dict:
@@ -247,6 +286,7 @@ def main() -> int:
             json.dump(report, f, indent=1, ensure_ascii=False)
             f.write("\n")
         print(f"wrote {HEALTH_PATH}")
+        append_history(report)
     if "--strict" in sys.argv:
         bad = [k for k, r in report["sources"].items() if r["outcome"] not in ("ok", "empty")]
         return 1 if bad else 0

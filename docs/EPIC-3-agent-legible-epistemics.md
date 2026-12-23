@@ -47,13 +47,42 @@ Rationale: this is the one workstream that is not about demand. It stops us
 making a claim we cannot defend, and it catches a city whose portal silently
 dies — which today keeps its green dot indefinitely.
 
-Two independent anchors are already to hand. The **King County Assessor parcel
-index we already ingest** is the stronger one for us (per-city issued-permit
-history, so a per-city denominator), with the **Census BPS** as a cross-check.
+### ⚠️ A1/A2 corrected 2026-12-23 — the original design was not implementable
 
-- **A1** — `scripts/coverage_anchor.py`: for each city, compute
-  `anchor_ratio = our_12mo_count / assessor_12mo_count`, plus
-  `months_with_arrivals` over the trailing 6.
+Two assumptions in the first draft of this epic were wrong, both caught before
+writing code:
+
+1. **"Anchor against the Assessor index we already ingest."** That index is
+   **per-parcel only** (`Detail.aspx?ParcelNbr=`, `assessor_lookup(pin)`). There
+   is no bulk per-city query, so a per-city 12-month count would mean iterating
+   every parcel in the city — infeasible, and abusive to a county server.
+2. **"Compute `months_with_arrivals`" (Shovels' recency test).** Every probe in
+   `scripts/source_health.py` queries a **fixed known-good address**, so
+   `newest_record_date` is the newest permit *at that address* — a static
+   historical fact, identical for a healthy feed and a frozen one. The
+   MyBuildingPermit probes return only a liveness bit, no rows at all. An
+   arrival test needs a per-vendor "recent permits for this city" probe, which
+   most of these portals do not expose by address search.
+
+**What is actually measurable today**, and is what A1 now implements: sustained
+answerability, and silent truncation. Both are real failure modes — the
+`empty` outcome comment in `source_health.py` already notes "a drop to `empty`
+is a real signal."
+
+**Not claimed:** detecting a frozen feed. Tracked as a follow-on (needs new
+recent-permit probes per vendor). The Census BPS remains available as a
+secondary *floor* check — if we hold fewer permits than the Census counted new
+buildings we are definitely missing data — but it is a floor, not a
+completeness ratio, since BPS counts new construction and we return all types.
+
+- **A1** ✅ — `scripts/coverage_anchor.py`: derive a **measured** tier per city
+  from the trailing source-health history (window 6, needs 4 `ok`), flagging
+  record-count collapse (<50% of window median) and newest-date regression.
+  **Fail-safe:** below 4 sweeps the verdict is `INSUFFICIENT_HISTORY` and
+  nothing is demoted — thin data never demotes a city, the same discipline as
+  the QA decision-readiness gate. `source_health.py` now captures
+  `newest_record_date` and appends each sweep to `source_health_history.jsonl`.
+  Note the sweep is **weekly**, so the gate cannot judge for ~4 weeks.
 - **A2** — Define and document the coverage test (thresholds + rationale) in
   `docs/vendor-map.md`. A tier is **earned**, not declared.
 - **A3** — Re-derive the README scorecard from the measured test; any city

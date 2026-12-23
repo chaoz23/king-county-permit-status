@@ -26,6 +26,7 @@ jobs:
           SSH_KEY: ${{ secrets.DROPLET_SSH_KEY }}
           SSH_HOST: ${{ secrets.DROPLET_HOST }}
           SSH_USER: ${{ secrets.DROPLET_USER }}
+          OWNER_TOKEN: ${{ secrets.KCPS_OWNER_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${SSH_KEY:-}" ] || [ -z "${SSH_HOST:-}" ] || [ -z "${SSH_USER:-}" ]; then
@@ -36,6 +37,21 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          # compose.yaml turns caller telemetry on, and /usage is only gated
+          # when KCPS_OWNER_TOKEN is set -- so never deploy without it. The
+          # token goes over stdin (not argv, where `ps` would show it) into
+          # the droplet's .env, which compose reads; other .env lines are kept.
+          if [ -z "${OWNER_TOKEN:-}" ]; then
+            echo "::error::Missing KCPS_OWNER_TOKEN secret: /usage would be served without a gate. See deploy/README.md."
+            exit 1
+          fi
+          printf '%s\n' "$OWNER_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" \
+            "set -euo pipefail; \
+             cd '$APP_DIR'; umask 077; IFS= read -r tok; \
+             touch .env; { grep -v '^KCPS_OWNER_TOKEN=' .env || true; } > .env.tmp; \
+             printf 'KCPS_OWNER_TOKEN=%s\n' \"\$tok\" >> .env.tmp; \
+             mv .env.tmp .env; chmod 600 .env; \
+             echo '--- owner token written to .env (value not shown)'"
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "$SSH_USER@$SSH_HOST" \
             "set -euo pipefail; \
              cd '$APP_DIR'; \

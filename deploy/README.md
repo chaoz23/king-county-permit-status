@@ -58,6 +58,12 @@ Set the owner token once on the droplet (`/opt/king-county-permit-status/.env`):
 KCPS_OWNER_TOKEN=<a long random string>
 ```
 
+**The owner token** lives in the repo secret `KCPS_OWNER_TOKEN`. Every deploy
+writes it into `.env` in the app dir on the droplet (mode `0600`, other lines
+kept), and compose reads it from there. The deploy refuses to run without the
+secret, because with telemetry on and no token `/usage` would be served to
+anyone. To rotate: `gh secret set KCPS_OWNER_TOKEN`, then redeploy.
+
 **Read the numbers** — this is the point; an instrument nobody can read does not
 get read (see the hosted inkcheck usage report, written since 2026-07-08 and
 never opened):

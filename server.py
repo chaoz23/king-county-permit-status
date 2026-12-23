@@ -100,6 +100,61 @@ class RateLimiter:
             return True
 
 
+# MCP clients name themselves in `initialize` (clientInfo.name). That string is
+# caller-supplied free text, so it is NEVER stored: it is reduced to one of the
+# fixed buckets below, or "other". First match wins, so order matters.
+_CLIENT_FAMILIES = (
+    ("claude-code", "claude-code"), ("claude code", "claude-code"),
+    ("claude", "claude"), ("anthropic", "claude"),
+    ("chatgpt", "openai"), ("openai", "openai"), ("codex", "openai"),
+    ("cursor", "cursor"), ("windsurf", "windsurf"), ("codeium", "windsurf"),
+    ("copilot", "copilot"), ("visual studio code", "vscode"), ("vscode", "vscode"),
+    ("cline", "cline"), ("roo-c", "roo"), ("roo c", "roo"), ("continue", "continue"),
+    ("goose", "goose"), ("gemini", "gemini"), ("jetbrains", "jetbrains"),
+    ("librechat", "librechat"), ("openclaw", "openclaw"),
+    ("inspector", "mcp-inspector"), ("mcp-remote", "mcp-remote"),
+    ("glama", "registry-probe"), ("smithery", "registry-probe"),
+    ("langchain", "langchain"), ("llamaindex", "llamaindex"),
+    ("pydantic", "pydantic-ai"), ("smolagents", "smolagents"), ("zed", "zed"),
+)
+CLIENT_BUCKETS = frozenset(b for _, b in _CLIENT_FAMILIES) | {"other", "unknown"}
+_MCP_METHODS = frozenset({"initialize", "ping", "tools/list", "tools/call"})
+
+
+def classify_client(name) -> str:
+    """clientInfo.name -> a fixed bucket. The raw string never leaves here."""
+    if not isinstance(name, str) or not name.strip():
+        return "unknown"
+    low = name.lower()
+    for needle, bucket in _CLIENT_FAMILIES:
+        if needle in low:
+            return bucket
+    return "other"
+
+
+def mcp_usage(msg) -> tuple[str | None, str | None]:
+    """(action, client bucket) for one parsed /mcp body; telemetry labels only.
+
+    `client` is set only when the body carries an `initialize`, so the
+    per-client count is MCP sessions opened, not requests.
+    """
+    msgs = msg if isinstance(msg, list) else [msg]
+    msgs = [m for m in msgs if isinstance(m, dict)]
+    if not msgs:
+        return None, None
+    client = None
+    for m in msgs:
+        if m.get("method") == "initialize":
+            params = m.get("params") if isinstance(m.get("params"), dict) else {}
+            info = params.get("clientInfo") if isinstance(params.get("clientInfo"), dict) else {}
+            client = classify_client(info.get("name"))
+            break
+    if isinstance(msg, list):
+        return "mcp:batch", client
+    method = msgs[0].get("method")
+    return "mcp:" + (method if method in _MCP_METHODS else "other"), client
+
+
 class UsageRecorder:
     """Daily UTC aggregate counters, so we can answer: is anyone calling this?
 
@@ -109,6 +164,11 @@ class UsageRecorder:
     salted hash truncated to 12 hex chars; the salt lives in the usage dir at
     0600 and is operator-controlled, so stored values are opaque and are not
     addresses. Only `path` (no query) and coarse outcome counts are kept.
+
+    `mcp_clients` answers "which agent hosts connect": external MCP sessions
+    per client family. The client's self-declared name is reduced to a fixed
+    bucket by classify_client() before it gets here; anything unrecognised is
+    "other", so caller-supplied text still never reaches disk.
 
     Writes are atomic (tmp + replace) so a crash cannot leave a torn file.
     """
@@ -159,10 +219,12 @@ class UsageRecorder:
         except (OSError, ValueError):
             self._data = {"date": day, "requests": 0, "owner_requests": 0,
                           "external_requests": 0, "rate_limited": 0,
-                          "by_path": {}, "by_action": {}, "_callers": []}
+                          "by_path": {}, "by_action": {}, "mcp_clients": {},
+                          "_callers": []}
 
     def record(self, *, path: str, caller: str, owner: bool,
-               action: str | None = None, rate_limited: bool = False) -> None:
+               action: str | None = None, rate_limited: bool = False,
+               client: str | None = None) -> None:
         if not self.enabled:
             return
         day = time.strftime("%Y-%m-%d", time.gmtime())
@@ -177,6 +239,11 @@ class UsageRecorder:
             d["by_path"][path] = d["by_path"].get(path, 0) + 1
             if action:
                 d["by_action"][action] = d["by_action"].get(action, 0) + 1
+            if client and not owner:
+                if client not in CLIENT_BUCKETS:      # belt and braces
+                    client = "other"
+                mc = d.setdefault("mcp_clients", {})  # files written pre-counter
+                mc[client] = mc.get(client, 0) + 1
             if not owner and digest not in self._seen:
                 self._seen.add(digest)
                 d["_callers"] = sorted(self._seen)
@@ -193,7 +260,7 @@ class UsageRecorder:
 
     def report(self, days: int = 90) -> dict:
         """Aggregate the last `days` files. Opaque caller hashes are stripped."""
-        out, total, ext, distinct = [], 0, 0, set()
+        out, total, ext, distinct, clients = [], 0, 0, set(), {}
         try:
             names = sorted(n for n in os.listdir(self.dir)
                            if n.startswith("usage-") and n.endswith(".json"))
@@ -208,10 +275,13 @@ class UsageRecorder:
             distinct |= set(d.pop("_callers", []))
             total += d.get("requests", 0)
             ext += d.get("external_requests", 0)
+            for k, v in (d.get("mcp_clients") or {}).items():
+                clients[k] = clients.get(k, 0) + v
             out.append(d)
         return {"days": out, "totals": {
             "requests": total, "external_requests": ext,
             "distinct_external_callers_all_time": len(distinct),
+            "mcp_sessions_by_client": clients,
             "days_with_data": len(out)}}
 
 
@@ -520,9 +590,14 @@ class Handler(BaseHTTPRequestHandler):
             USAGE.record(path=urllib.parse.urlsplit(self.path).path.rstrip("/") or "/",
                          caller=self._client(), owner=self._is_owner(),
                          action=getattr(self, "_usage_action", None),
+                         client=getattr(self, "_usage_client", None),
                          rate_limited=(status == 429))
         except Exception:
             pass          # a demand instrument must never break the service
+        finally:
+            # One handler instance serves every request on a kept-alive
+            # connection; never let one request's labels leak into the next.
+            self._usage_action = self._usage_client = None
 
     def _send(self, status: int, body, ctype="application/json; charset=utf-8", extra=None):
         data = body if isinstance(body, bytes) else (
@@ -608,6 +683,7 @@ class Handler(BaseHTTPRequestHandler):
             msg = json.loads(raw.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
             return self._send(400, _rpc_error(None, -32700, "Parse error"))
+        self._usage_action, self._usage_client = mcp_usage(msg)
         if isinstance(msg, dict) and msg.get("method") == "tools/call":
             if not LIMITER.allow(self._client()):
                 return self._send(429, _rpc_error(msg.get("id"), -32000, "rate limited"),

@@ -44,3 +44,38 @@ network; Caddy gets one more site block.
   job skips if that version is already published). Glama reads the live server; mcptry copies
   the registry every 30 minutes.
 - Rate limits are per client IP (30/min) and global (300/min); tune via env in `compose.yaml`.
+
+## Caller telemetry (demand instrument)
+
+Enabled by `compose.yaml`: `KCPS_USAGE_DIR=/var/lib/kcps` plus the named `usage`
+volume. **The volume is load-bearing** — the container is `read_only: true` and
+`/tmp` is tmpfs, so without it the recorder would silently write nowhere and
+every `docker compose up -d --build` would wipe the history.
+
+Set the owner token once on the droplet (`/opt/king-county-permit-status/.env`):
+
+```
+KCPS_OWNER_TOKEN=<a long random string>
+```
+
+**Read the numbers** — this is the point; an instrument nobody can read does not
+get read (see the hosted inkcheck usage report, written since 2026-07-08 and
+never opened):
+
+```bash
+curl -s -H "X-KCPS-Owner: $KCPS_OWNER_TOKEN" https://<host>/usage | python3 -m json.tool
+```
+
+Returns per-UTC-day `requests`, `owner_requests`, `external_requests`,
+`distinct_external_callers`, `by_path`, `by_action`, `rate_limited`, plus
+all-time totals. Without the token `/usage` is `403`; with telemetry off, `404`.
+
+What is stored: **aggregates only**. No IP addresses, user agents, request IDs,
+or query strings ever reach disk. Distinct-caller counts come from a salted
+SHA-256 truncated to 12 hex chars, with the salt at `0600` in the usage dir, so
+stored values are opaque and are not addresses. `/healthz` and `/` are counted
+as owner traffic so our own uptime and source-health probes don't swamp the
+external signal the gate actually asks about.
+
+Telemetry can never take the service down: if the volume is missing or
+unwritable the recorder disables itself at construction and every call no-ops.

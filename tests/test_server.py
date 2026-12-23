@@ -1,4 +1,5 @@
 import json
+import os
 import threading
 import unittest
 import urllib.error
@@ -238,3 +239,72 @@ class ContractorParamTests(unittest.TestCase):
         r = server.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
                                "params": {"name": server.TOOL_NAME, "arguments": {}}})
         self.assertTrue(r["result"]["isError"])
+
+
+class UsageRecorderTests(unittest.TestCase):
+    """Caller telemetry: the demand instrument for this cluster.
+
+    The gate it answers is 'is any non-owner calling this API at all', so the
+    owner/external split and the no-PII guarantee are the load-bearing parts.
+    """
+
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.mkdtemp(prefix="kcps-usage-")
+
+    def tearDown(self):
+        import shutil
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def _rec(self):
+        return server.UsageRecorder(self.dir)
+
+    def test_counts_split_owner_from_external(self):
+        r = self._rec()
+        r.record(path="/healthz", caller="10.0.0.1", owner=True)
+        r.record(path="/tool.json", caller="10.0.0.2", owner=False)
+        r.record(path="/tool.json", caller="10.0.0.3", owner=False)
+        rep = r.report()
+        day = rep["days"][-1]
+        self.assertEqual(day["requests"], 3)
+        self.assertEqual(day["owner_requests"], 1)
+        self.assertEqual(day["external_requests"], 2)
+        self.assertEqual(day["distinct_external_callers"], 2)
+        self.assertEqual(day["by_path"]["/tool.json"], 2)
+
+    def test_repeat_caller_counts_once(self):
+        r = self._rec()
+        for _ in range(5):
+            r.record(path="/tool.json", caller="10.0.0.9", owner=False)
+        self.assertEqual(r.report()["days"][-1]["distinct_external_callers"], 1)
+        self.assertEqual(r.report()["days"][-1]["external_requests"], 5)
+
+    def test_never_persists_ip_addresses(self):
+        """The whole privacy contract in one assertion."""
+        import re
+        r = self._rec()
+        r.record(path="/tool.json", caller="203.0.113.47", owner=False)
+        blob = ""
+        for name in os.listdir(self.dir):
+            with open(os.path.join(self.dir, name)) as fh:
+                blob += fh.read()
+        self.assertNotIn("203.0.113.47", blob)
+        self.assertFalse(re.search(r"\b\d{1,3}(\.\d{1,3}){3}\b", blob),
+                         "an IP-shaped string reached disk")
+
+    def test_report_strips_opaque_caller_hashes(self):
+        r = self._rec()
+        r.record(path="/tool.json", caller="10.0.0.4", owner=False)
+        for day in r.report()["days"]:
+            self.assertNotIn("_callers", day)
+
+    def test_survives_unwritable_dir_without_raising(self):
+        """Telemetry must never break a request."""
+        r = self._rec()
+        import shutil
+        shutil.rmtree(self.dir)
+        r.record(path="/tool.json", caller="10.0.0.5", owner=False)   # must not raise
+
+    def test_usage_endpoint_404_when_disabled(self):
+        """The live test server runs without KCPS_USAGE_DIR."""
+        self.assertIsNone(server.USAGE)

@@ -21,6 +21,13 @@ services:
       KCPS_CACHE_TTL: ${KCPS_CACHE_TTL:-900}
       KCPS_RATE_PER_MIN: ${KCPS_RATE_PER_MIN:-30}
       KCPS_GLOBAL_RATE_PER_MIN: ${KCPS_GLOBAL_RATE_PER_MIN:-300}
+      # Caller telemetry (#gate: is anyone actually calling this?). Aggregates
+      # only -- never IPs. Needs the named volume below: the container is
+      # read_only, and /tmp is tmpfs, so any other path would silently no-op.
+      KCPS_USAGE_DIR: /var/lib/kcps
+      KCPS_OWNER_TOKEN: ${KCPS_OWNER_TOKEN:-}
+    volumes:
+      - usage:/var/lib/kcps
     logging:
       driver: json-file
       options:
@@ -29,6 +36,9 @@ services:
     networks:
       - backend     # where inkcheck's Caddy reaches us (internal: no internet)
       - egress      # outbound to the municipal portals — the lookups need it
+
+volumes:
+  usage:          # survives `docker compose up -d --build` on every deploy
 
 networks:
   backend:

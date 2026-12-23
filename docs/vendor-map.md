@@ -70,3 +70,19 @@ Every city follows the same shape: building, mechanical/plumbing, land-use and e
 - **No public search — monthly XLSX permit logs + applicant SSO** (blocked): No search at all: monthly XLSX/PDF logs on kentwa.gov plus an applicant-only SSO portal. Cities: Kent. Tracking: https://github.com/chaoz23/king-county-permit-status/issues/24
 
 Per-vendor request recipes and recon notes: https://github.com/chaoz23/king-county-permit-status/blob/main/docs/EPIC-coverage-and-hardening.md. Tool: https://github.com/chaoz23/king-county-permit-status.
+
+
+## How a coverage tier is earned
+
+A tier here is **measured**, not asserted. `scripts/coverage_anchor.py` derives each city's tier from the trailing source-health history (`source_health_history.jsonl`, one sweep per week) and the scorecard demotes any city declaring more than that history supports.
+
+**The test.** A city holds its declared `live` tier only if, across the trailing 6 sweeps, its backing probe(s) returned `ok` at least 4 times, **and** neither of these regressed:
+
+- **record count** — current below 50% of the window median (the source still answers, but rows are vanishing)
+- **newest record date** — the newest date at the fixed probe address moving backwards (history being truncated)
+
+**Fail-safe.** With fewer than 4 sweeps of history the verdict is `INSUFFICIENT_HISTORY` and nothing is demoted. Thin data never demotes a city.
+
+**What this test does _not_ measure.** It cannot tell a frozen feed from a healthy one. Every probe queries a *fixed* known-good address, so the newest record date is a static historical fact about that address — identical whether or not the city is still issuing permits. The MyBuildingPermit probes return only a liveness bit, with no rows at all. Detecting arrivals needs a per-vendor "recent permits for this city" probe, which most of these portals do not expose by address search; that is tracked as follow-on work and is deliberately not claimed here.
+
+It also does not use the King County Assessor index as a per-city denominator: that index is per-parcel only, so a per-city count would mean iterating every parcel in the city.

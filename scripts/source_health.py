@@ -201,6 +201,35 @@ def sweep() -> dict:
     }
 
 
+def coverage_verdict() -> dict:
+    """EPIC-3 A5: fold the measured-tier verdict into the sweep's own output.
+
+    A probe turning red tells you one source failed; it does not tell you a
+    city is now claiming a tier its history no longer supports. This makes the
+    demotion itself part of the committed artifact and the printed summary.
+    Reads the history appended by this run, so it reflects the sweep just done.
+    """
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import coverage_anchor as ca
+        history = ca.load_history()
+        out, demoted = {}, []
+        for city in sorted(ca.HEALTH_KEYS) + [
+                n.lower() for n in lookup.JURISDICTIONS.values()]:
+            m = ca.measure(city, history)
+            if m["measured"] in ("NO_PROBE",):
+                continue
+            dec = ca.declared_tier(city)
+            out[city] = {"declared": dec, "measured": m["measured"],
+                         "reason": m.get("reason", "")}
+            if dec == "live" and m["measured"] == "degraded":
+                demoted.append(city)
+        return {"sweeps": len(history), "demoted": sorted(set(demoted)),
+                "cities": out}
+    except Exception as exc:     # never sink the sweep over a reporting extra
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
 def append_history(report: dict) -> None:
     """Append one compact line per sweep: enough to compute a trailing tier.
 
@@ -281,6 +310,15 @@ def main() -> int:
             print(f"Scorecard QC: {report['scorecard_qc']['tally']} failing={report['scorecard_qc']['failing']}")
         except (OSError, ValueError) as exc:
             report["scorecard_qc"] = {"error": f"no scorecard QC summary: {exc}"}
+    report["coverage"] = coverage_verdict()
+    cov = report["coverage"]
+    if cov.get("error"):
+        print(f"Coverage verdict unavailable: {cov['error']}")
+    elif cov.get("demoted"):
+        print(f"⚠️  TIER DEMOTION — declared live, history does not support it: "
+              f"{', '.join(cov['demoted'])}")
+    else:
+        print(f"Coverage verdict: no demotions ({cov.get('sweeps', 0)} sweep(s) of history)")
     if "--write" in sys.argv:
         with open(HEALTH_PATH, "w") as f:
             json.dump(report, f, indent=1, ensure_ascii=False)
@@ -289,7 +327,7 @@ def main() -> int:
         append_history(report)
     if "--strict" in sys.argv:
         bad = [k for k, r in report["sources"].items() if r["outcome"] not in ("ok", "empty")]
-        return 1 if bad else 0
+        return 1 if (bad or report.get("coverage", {}).get("demoted")) else 0
     return 0
 
 

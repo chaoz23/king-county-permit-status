@@ -15,6 +15,38 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 import lookup  # noqa: E402  — the per-type routing table (#28) lives with the adapters
+import coverage_anchor as ca  # noqa: E402  — EPIC-3 A3: tiers are measured, not asserted
+
+_MEASURED: dict[str, str] | None = None
+
+
+def measured_tier(city: str) -> str:
+    """Measured tier from the trailing source-health history (EPIC-3 A1).
+
+    Returns `live`, `degraded`, `INSUFFICIENT_HISTORY` or `NO_PROBE`. The
+    history is loaded once per run. Any failure here must leave the
+    scorecard exactly as it was: a broken anchor may not silently rewrite
+    coverage claims.
+    """
+    global _MEASURED
+    if _MEASURED is None:
+        try:
+            history = ca.load_history()
+            _MEASURED = {}
+        except Exception:
+            _MEASURED = {}
+            return 'INSUFFICIENT_HISTORY'
+        else:
+            _MEASURED['__history__'] = history  # type: ignore[assignment]
+    hist = _MEASURED.get('__history__')  # type: ignore[assignment]
+    if hist is None:
+        return 'INSUFFICIENT_HISTORY'
+    if city not in _MEASURED:
+        try:
+            _MEASURED[city] = ca.measure(city, hist)['measured']
+        except Exception:
+            _MEASURED[city] = 'INSUFFICIENT_HISTORY'
+    return _MEASURED[city]
 DATA = os.path.join(ROOT, "routing_data.json")
 README = os.path.join(ROOT, "README.md")
 HEALTH = os.path.join(ROOT, "source_health.json")   # written by scripts/source_health.py
@@ -145,9 +177,11 @@ def classify(city, mbp, own_elec, health=None):
     landuse = "yes" if routing["land_use"]["live"] else "index"
     assert (routing["building"]["live"] == live_building), f"routing table disagrees with routing_data for {city}"
 
-    # status
+    # status — declared by the adapter config, then checked against what the
+    # trailing probe history actually supports (EPIC-3 A3). A city cannot keep
+    # a 🟢 it has not earned; fail-safe states leave the badge untouched.
     if live_building:
-        status = "🟢 Live"
+        status = "🔴 Demoted" if measured_tier(key) == "degraded" else "🟢 Live"
     else:
         status = "🟠 Indexed"       # Assessor history + (L&I or gap) electrical; status needs the portal
 
@@ -189,9 +223,14 @@ def render(rows, health=None):
            "✅ answered with records · ⚪ answered, zero rows for a known-good query "
            "· ⛔ blocked (403) · ❌ down · ❔ unchecked · — no live source",
            "",
+           "**Status** — 🟢 live · 🟠 indexed · 🔴 **demoted**: the city declares a live "
+           "tier its trailing probe history does not support (see "
+           "[how a coverage tier is earned](docs/vendor-map.md#how-a-coverage-tier-is-earned)). "
+           "A tier is earned, not asserted.",
+           "",
            "| City | Status | Source | Health | Building | Electrical | Mech/Plumb | Land Use |",
            "|---|---|---|---|---|---|---|---|"]
-    tally = {"🟢 Live": 0, "🟠 Indexed": 0}
+    tally = {"🟢 Live": 0, "🟠 Indexed": 0, "🔴 Demoted": 0}
     for r in rows:
         tally[r["status"]] += 1
         out.append("| {city} | {status} | {source} | {h} | {b} | {e} | {t} | {l} |".format(

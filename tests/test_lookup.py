@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import subprocess
 import sys
@@ -2408,7 +2409,32 @@ class ContractorSearchTests(unittest.TestCase):
         self.assertEqual(r["trust_level"], "live")
 
     def test_cli_flag_routes_to_contractor_search(self):
+        """--contractor/--limit route to contractor search. HERMETIC.
+
+        This asserts *routing*, which is observable without a live lookup, so
+        the subprocess is forced offline. It used to run against live WA L&I
+        with env=os.environ and assert `coverage_note` (a live-result field);
+        that made a 2-hourly CI/cron job fail whenever L&I was slow, and it
+        reported 11 false "suite is broken" alarms over five months. The live
+        assertion now lives in the opt-in test below.
+        """
         import os
+        env = dict(os.environ)
+        env.update({"HTTP_PROXY": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9",
+                    "http_proxy": "http://127.0.0.1:9", "https_proxy": "http://127.0.0.1:9"})
+        completed = subprocess.run([sys.executable, str(REPO_ROOT / "lookup.py"), "--pipe", "--limit", "1",
+                                    "--contractor", "Brambila"],
+                                   cwd=REPO_ROOT, text=True, capture_output=True, env=env, timeout=180)
+        self.assertNotIn("Traceback", completed.stderr)
+        d = json.loads(completed.stdout)          # must stay parseable offline
+        self.assertEqual(d["input"], "contractor: Brambila")   # --contractor routed
+        self.assertEqual(d["filters"]["limit"], 1)             # --limit parsed
+        self.assertIn(d["action"], ("found", "none", "refine"))
+
+    @unittest.skipUnless(os.environ.get("KCPS_LIVE_TESTS") == "1",
+                         "live WA L&I call; set KCPS_LIVE_TESTS=1 to run")
+    def test_cli_contractor_search_live_has_coverage_note(self):
+        """Opt-in live check: a real contractor lookup carries coverage_note."""
         completed = subprocess.run([sys.executable, str(REPO_ROOT / "lookup.py"), "--pipe", "--limit", "1",
                                     "--contractor", "Brambila"],
                                    cwd=REPO_ROOT, text=True, capture_output=True, env=os.environ, timeout=180)

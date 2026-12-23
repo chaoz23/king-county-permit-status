@@ -2851,6 +2851,18 @@ def main():
     limit, since, types = DEFAULT_LIMIT, None, []
     contractor, license = None, None
     rest = []
+
+    def _reject(message: str) -> None:
+        """Bad CLI input -> house contract: action=reject JSON, exit 2.
+
+        Never a traceback: agents branch on the exit code and the action field,
+        so a malformed flag must still produce a parseable result.
+        """
+        result = {"action": "reject", "input": " ".join(args), "searched": [],
+                  "permits": [], "permit_count": 0, "message": message}
+        print(json.dumps(result, separators=(",", ":")) if pipe_mode
+              else json.dumps(result, indent=2))
+        sys.exit(EXIT_CODES["reject"])
     i = 0
     while i < len(args):
         a = args[i]
@@ -2858,10 +2870,20 @@ def main():
             pass
         elif a == "--all":
             limit = None
-        elif a in ("--limit", "--since", "--type", "--contractor", "--license") and i + 1 < len(args):
+        elif a in ("--limit", "--since", "--type", "--contractor", "--license"):
+            # No `i + 1 < len(args)` guard here on purpose: a trailing valued
+            # flag used to fall through to rest.append(a) and get searched as
+            # literal query text ("--limit"), silently returning wrong results.
+            if i + 1 >= len(args):
+                _reject(f"{a} requires a value.")
             i += 1
             if a == "--limit":
-                limit = int(args[i])
+                try:
+                    limit = int(args[i])
+                except ValueError:
+                    _reject(f"--limit must be a whole number, got {args[i]!r}.")
+                if limit < 1:
+                    _reject(f"--limit must be 1 or greater, got {limit}.")
             elif a == "--since":
                 since = args[i]
             elif a == "--contractor":

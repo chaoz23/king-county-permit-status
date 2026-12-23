@@ -63,6 +63,30 @@ class ServerTests(unittest.TestCase):
             raw = r.read()
             return r.status, (json.loads(raw) if raw else None)
 
+    def test_initialize_over_http_counts_the_client_once(self):
+        """End to end: the handler must actually pass the labels to the
+        recorder (by_action shipped unwired once), and a session is counted at
+        initialize only, not again on its later calls."""
+        import shutil
+        import tempfile
+        import time
+        d = tempfile.mkdtemp(prefix="kcps-usage-")
+        self.addCleanup(shutil.rmtree, d, ignore_errors=True)
+        with patch.object(server, "USAGE", server.UsageRecorder(d)):
+            self.rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                      "params": {"protocolVersion": "2025-06-18",
+                                 "clientInfo": {"name": "claude-ai", "version": "0.1"}}})
+            self.rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+            day = {}
+            for _ in range(50):            # recording happens after the reply is sent
+                days = server.USAGE.report()["days"]
+                day = days[-1] if days else {}
+                if day.get("requests", 0) >= 2:
+                    break
+                time.sleep(0.02)
+        self.assertEqual(day["mcp_clients"], {"claude": 1})
+        self.assertEqual(day["by_action"], {"mcp:initialize": 1, "mcp:tools/list": 1})
+
     def test_healthz_and_docs(self):
         status, _, body = self.get("/healthz")
         self.assertEqual(status, 200)
@@ -304,6 +328,63 @@ class UsageRecorderTests(unittest.TestCase):
         import shutil
         shutil.rmtree(self.dir)
         r.record(path="/tool.json", caller="10.0.0.5", owner=False)   # must not raise
+
+    def test_client_name_is_bucketed_never_stored(self):
+        """clientInfo.name is caller-supplied free text: only a fixed bucket
+        may reach disk, whatever the client sends."""
+        self.assertEqual(server.classify_client("claude-ai"), "claude")
+        self.assertEqual(server.classify_client("Claude Code"), "claude-code")
+        self.assertEqual(server.classify_client("some-new-agent"), "other")
+        self.assertEqual(server.classify_client("claude-code"), "claude-code")
+        self.assertEqual(server.classify_client("Cursor"), "cursor")
+        self.assertEqual(server.classify_client("jane@example.com 203.0.113.47"), "other")
+        for missing in (None, "", "   ", 7, {"a": 1}):
+            self.assertEqual(server.classify_client(missing), "unknown")
+        r = self._rec()
+        r.record(path="/mcp", caller="10.0.0.6", owner=False, client="jane@example.com")
+        blob = ""
+        for name in os.listdir(self.dir):
+            with open(os.path.join(self.dir, name)) as fh:
+                blob += fh.read()
+        self.assertNotIn("jane", blob)
+        self.assertEqual(r.report()["days"][-1]["mcp_clients"], {"other": 1})
+
+    def test_mcp_clients_counts_external_sessions_only(self):
+        r = self._rec()
+        r.record(path="/mcp", caller="10.0.0.7", owner=False, client="claude")
+        r.record(path="/mcp", caller="10.0.0.7", owner=False, client="claude")
+        r.record(path="/mcp", caller="10.0.0.8", owner=False, client="cursor")
+        r.record(path="/mcp", caller="10.0.0.1", owner=True, client="claude")
+        r.record(path="/mcp", caller="10.0.0.7", owner=False)      # a tools/call
+        rep = r.report()
+        self.assertEqual(rep["days"][-1]["mcp_clients"], {"claude": 2, "cursor": 1})
+        self.assertEqual(rep["totals"]["mcp_sessions_by_client"], {"claude": 2, "cursor": 1})
+
+    def test_reads_day_file_written_before_the_client_counter(self):
+        """A deployed day file without `mcp_clients` must not break recording."""
+        import time
+        day = time.strftime("%Y-%m-%d", time.gmtime())
+        with open(os.path.join(self.dir, f"usage-{day}.json"), "w") as fh:
+            json.dump({"date": day, "requests": 1, "owner_requests": 0,
+                       "external_requests": 1, "rate_limited": 0,
+                       "by_path": {}, "by_action": {}, "_callers": []}, fh)
+        r = self._rec()
+        r.record(path="/mcp", caller="10.0.0.9", owner=False, client="claude")
+        self.assertEqual(r.report()["days"][-1]["mcp_clients"], {"claude": 1})
+        self.assertEqual(r.report()["days"][-1]["requests"], 2)
+
+    def test_mcp_usage_labels(self):
+        init = {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"clientInfo": {"name": "cursor-vscode", "version": "1"}}}
+        self.assertEqual(server.mcp_usage(init), ("mcp:initialize", "cursor"))
+        self.assertEqual(server.mcp_usage({"jsonrpc": "2.0", "id": 1, "method": "initialize"}),
+                         ("mcp:initialize", "unknown"))
+        self.assertEqual(server.mcp_usage({"jsonrpc": "2.0", "id": 2, "method": "tools/call"}),
+                         ("mcp:tools/call", None))
+        self.assertEqual(server.mcp_usage({"method": "x" * 500}), ("mcp:other", None))
+        self.assertEqual(server.mcp_usage([init, {"method": "tools/list"}]), ("mcp:batch", "cursor"))
+        for junk in (None, 3, "s", [], [1, 2], {"method": "initialize", "params": "x"}):
+            server.mcp_usage(junk)                                   # must not raise
 
     def test_usage_endpoint_404_when_disabled(self):
         """The live test server runs without KCPS_USAGE_DIR."""

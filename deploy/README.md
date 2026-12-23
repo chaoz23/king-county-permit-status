@@ -67,8 +67,8 @@ curl -s -H "X-KCPS-Owner: $KCPS_OWNER_TOKEN" https://<host>/usage | python3 -m j
 ```
 
 Returns per-UTC-day `requests`, `owner_requests`, `external_requests`,
-`distinct_external_callers`, `by_path`, `by_action`, `rate_limited`, plus
-all-time totals. Without the token `/usage` is `403`; with telemetry off, `404`.
+`distinct_external_callers`, `by_path`, `by_action`, `mcp_clients`,
+`rate_limited`, plus all-time totals (including `mcp_sessions_by_client`). Without the token `/usage` is `403`; with telemetry off, `404`.
 
 What is stored: **aggregates only**. No IP addresses, user agents, request IDs,
 or query strings ever reach disk. Distinct-caller counts come from a salted
@@ -76,6 +76,17 @@ SHA-256 truncated to 12 hex chars, with the salt at `0600` in the usage dir, so
 stored values are opaque and are not addresses. `/healthz` and `/` are counted
 as owner traffic so our own uptime and source-health probes don't swamp the
 external signal the gate actually asks about.
+
+**Which agent hosts connect** — `mcp_clients` counts external MCP sessions per
+client family (`claude`, `claude-code`, `cursor`, `openai`, `vscode`, …). An MCP
+client names itself once, in `initialize`; that self-declared name is reduced
+to a fixed bucket in `classify_client()` and anything unrecognised becomes
+`other` (no name sent: `unknown`), so caller-supplied text never reaches disk.
+It counts sessions opened, not requests: compare it with
+`by_action["mcp:tools/call"]` to tell "connected and listed the tool" from
+"actually looked something up". A large `other` means the bucket table in
+`server.py` needs a new entry. REST callers (`/api/lookup`) send no client
+name and are not classified.
 
 Telemetry can never take the service down: if the volume is missing or
 unwritable the recorder disables itself at construction and every call no-ops.

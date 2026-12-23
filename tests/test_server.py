@@ -386,6 +386,15 @@ class UsageRecorderTests(unittest.TestCase):
         for junk in (None, 3, "s", [], [1, 2], {"method": "initialize", "params": "x"}):
             server.mcp_usage(junk)                                   # must not raise
 
+    def test_report_says_whether_it_is_recording(self):
+        """An unwritable volume must not read as 'no traffic'."""
+        self.assertIs(self._rec().report()["totals"]["recording"], True)
+        blocker = os.path.join(self.dir, "a-file")
+        with open(blocker, "w") as fh:
+            fh.write("x")
+        dead = server.UsageRecorder(os.path.join(blocker, "sub"))
+        self.assertIs(dead.report()["totals"]["recording"], False)
+
     def test_usage_endpoint_404_when_disabled(self):
         """The live test server runs without KCPS_USAGE_DIR."""
         self.assertIsNone(server.USAGE)

@@ -282,6 +282,9 @@ class UsageRecorder:
             "requests": total, "external_requests": ext,
             "distinct_external_callers_all_time": len(distinct),
             "mcp_sessions_by_client": clients,
+            # False = the usage dir is unwritable and nothing is being
+            # recorded; without this, that looks identical to "no traffic".
+            "recording": self.enabled,
             "days_with_data": len(out)}}
 
 
